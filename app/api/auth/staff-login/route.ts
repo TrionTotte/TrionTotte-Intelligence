@@ -1,0 +1,80 @@
+import { NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+import crypto from 'crypto'
+
+/* ================= ADMIN CLIENT ================= */
+
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
+/* ================= HASH ================= */
+
+function hashPin(pin: string) {
+  return crypto
+    .createHash('sha256')
+    .update(pin)
+    .digest('hex')
+}
+
+/* ================= POST ================= */
+
+export async function POST(req: Request) {
+
+  try {
+
+    const { userId, pin } = await req.json()
+
+    if (!userId || !pin) {
+      return NextResponse.json(
+        { error: 'Missing credentials' },
+        { status: 400 }
+      )
+    }
+
+    /* ===== Fetch Staff ===== */
+
+    const { data: user, error } =
+      await supabaseAdmin
+        .from('users')
+        .select('id, pin_hash, org_id')
+        .eq('id', userId)
+        .single()
+
+    if (error || !user) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
+      )
+    }
+
+    /* ===== Compare PIN ===== */
+
+    const enteredHash = hashPin(pin)
+
+    if (!user.pin_hash || enteredHash !== user.pin_hash) {
+      return NextResponse.json(
+        { error: 'Invalid PIN' },
+        { status: 401 }
+      )
+    }
+
+    /* ===== SUCCESS ===== */
+
+    return NextResponse.json({
+      success: true,
+      userId: user.id,
+      orgId: user.org_id,
+    })
+
+  } catch (err) {
+
+    console.error('STAFF LOGIN ERROR:', err)
+
+    return NextResponse.json(
+      { error: 'Server error' },
+      { status: 500 }
+    )
+  }
+}
