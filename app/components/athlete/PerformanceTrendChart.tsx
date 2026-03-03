@@ -139,8 +139,8 @@ export default function PerformanceTrendChart({
         <MetricRow label="RHR" data={sorted.map(p => p.rhr)} unit=" bpm" />
         <MetricRow label="HRV" data={sorted.map(p => p.hrv)} />
         <MetricRow label="VO2" data={sorted.map(p => p.vo2max)} />
-        <MetricRow label="Speed" data={sorted.map(p => p.sprintSpeed)} unit=" km/h" />
-        <MetricRow label="Accel" data={sorted.map(p => p.acceleration)} />
+        <MetricRow label="Speed" data={sorted.map(p => p.sprintSpeed)}unit=" km/h" />
+        <MetricRow label="Accel" data={sorted.map(p => p.acceleration)}unit="m/s²"/>
         <MetricRow label="Distance" data={sorted.map(p => p.totalDistanceWeekly)} unit=" km" />
       </div>
     </div>

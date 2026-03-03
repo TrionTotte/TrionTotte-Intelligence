@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useState } from 'react'
 import Image from 'next/image'
-import { supabase } from '@/app/lib/cloud/supabaseClient'
+import { supabase } from '../../app/lib/cloud/supabaseClient'
 import { getOrgContext } from '@/app/lib/governance/orgContext'
 
 export default function OrgAdminLayout({
@@ -71,8 +71,8 @@ export default function OrgAdminLayout({
           style={{
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
-            textAlign: 'center',
+            alignItems: 'left',
+            textAlign: 'left',
             width: '100%',
             padding: '12px 8px',
             gap: 8,
@@ -81,12 +81,13 @@ export default function OrgAdminLayout({
           <div
             style={{
               fontSize: 'clamp(10px,0.9vw,12px)',
-              fontWeight: 600,
+              fontWeight: 500,
               color: '#475569',
-              letterSpacing: 0.4,
+              letterSpacing: 0.2,
             }}
           >
-            CLOUD SECURED • LIVE SYNCED
+            CLOUD SECURED •
+             LIVE SYNCED
           </div>
 
           <div style={{ width: '100%', maxWidth: 180 }}>
@@ -97,9 +98,10 @@ export default function OrgAdminLayout({
               height={250}
               priority
               style={{
-                width: '100%',
+                width: '140%',
                 height: 'auto',
                 objectFit: 'contain',
+                textAlign: 'left',
               }}
             />
           </div>

@@ -1,25 +1,33 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../lib/cloud/supabaseClient'
 import { getOrgId } from '../lib/cloud/getOrgId'
 import { teamStore, Team } from '../lib/db/teamStore'
+import { useAuth } from '../lib/auth/useAuth'
+
 
 export default function TeamsPage() {
+  console.log('TeamsPage render')
   const router = useRouter()
+  const auth = useAuth()
   const [teams, setTeams] = useState<Team[]>([])
   const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState(false)
+  const loadedRef = useRef(false)
 
   async function loadTeams() {
-    const orgId = getOrgId()
 
-    if (!orgId) {
-      setTeams([])
-      setLoading(false)
-      return
-    }
+  const orgId = await getOrgId()
+
+  console.log('TEAMS ORG:', orgId)
+
+  if (!orgId) {
+    setTeams([])
+    setLoading(false)
+    return
+  }
 
     try {
       // 🌐 Resolve identity
@@ -32,36 +40,51 @@ let query = supabase
   .select('*')
   .order('created_at', { ascending: false })
 
-/* ===== STAFF LOGIN ===== */
-const staffRaw =
-  localStorage.getItem('tt_staff_session')
+/* ================= ROLE BASED ACCESS ================= */
 
-if (staffRaw) {
+const role = auth.role
+console.log('AUTH ROLE:', role)
+/* ===== STAFF ===== */
+/* ===== STAFF ===== */
+if (
+  role === 'coach' ||
+  role === 'staff' ||
+  role === 'physio'
+) {
 
-  const staff = JSON.parse(staffRaw)
+  const {
+    data: { user }
+  } = await supabase.auth.getUser()
+  console.log('LOGGED STAFF UID:', user?.id)
 
-  const res = await fetch('/api/staff/teams', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      userId: staff.userId,
-      orgId
-    })
-  })
+  if (!user) {
+    setTeams([])
+    setLoading(false)
+    return
+  }
 
-  const data = await res.json()
+  const { data, error } =
+    await supabase
+      .from('staff_teams')
+      .select(`
+        teams (
+          id,
+          name,
+          sport,
+          category,
+          logo,
+          created_at,
+          org_id
+        )
+      `)
+      .eq('staff_id', user.id)
 
-  const mapped: Team[] = (data || []).map((t: any) => ({
-    id: t.id,
-    name: t.name,
-    sport: t.sport ?? null,
-    category: t.category ?? null,
-    logo: t.logo ?? null,
-    createdAt: t.created_at,
-    orgId: t.org_id
-  }))
+  if (error) throw error
+
+  const mapped: Team[] =
+    (data || [])
+      .map((row: any) => row.teams)
+      .filter(Boolean)
 
   setTeams(mapped)
   setOffline(false)
@@ -69,6 +92,40 @@ if (staffRaw) {
   return
 }
 
+/* ===== ADMIN ===== */
+if (
+  role === 'admin' ||
+  role === 'org_admin' ||
+  role === 'tt_admin'
+) {
+
+  const { data, error } =
+    await supabase
+      .from('teams')
+      .select('*')
+      .eq('org_id', orgId)
+      .order('created_at', {
+        ascending: false
+      })
+
+  if (error) throw error
+
+  const mapped: Team[] =
+    (data || []).map((t: any) => ({
+      id: t.id,
+      name: t.name,
+      sport: t.sport ?? null,
+      category: t.category ?? null,
+      logo: t.logo ?? null,
+      createdAt: t.created_at,
+      orgId: t.org_id
+    }))
+
+  setTeams(mapped)
+  setOffline(false)
+  setLoading(false)
+  return
+}
 /* ===== ADMIN FLOW (UNCHANGED) ===== */
 
 const { data, error } = await supabase
@@ -108,9 +165,16 @@ setOffline(false)
     router.push('/login')
   }
 
-  useEffect(() => {
-    loadTeams()
-  }, [])
+useEffect(() => {
+
+  if (auth.state !== 'authenticated') return
+  if (!auth.role) return
+  if (loadedRef.current) return
+
+  loadedRef.current = true
+  loadTeams()
+
+}, [auth.state, auth.role])
 
   if (loading) {
     return (
@@ -124,7 +188,7 @@ setOffline(false)
     <div
       style={{
         minHeight: '100vh',
-        background: '#f8fafc',
+        background: 'var(--tt-bg)',
         padding: '32px 16px',
       }}
     >

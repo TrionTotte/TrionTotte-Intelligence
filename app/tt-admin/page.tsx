@@ -1,444 +1,468 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '../lib/cloud/supabaseClient'
+import { useEffect, useState } from 'react'
 
-type License = {
-  key: string
-  club_name: string
-  expires_at: string | null
-  max_devices: number
-  allowed_devices: string[]
-  status: string
+/* ================= TYPES ================= */
+
+type Role =
+ | 'owner'
+ | 'admin'
+ | 'coach'
+ | 'physio'
+ | 'analyst'
+ | 'staff'
+
+type Org = {
+ id:string
+ name:string
+ expires_at:string |null
 }
 
-type SortKey = 'expiry' | 'name' | 'devices'
+type Profile = {
+ id:string
+ email:string
+ role:Role
+ org_id:string
+ approved:boolean
+}
 
-export default function TTAdminMaster() {
+type Device = {
+ device_id:string
+ device_name:string | null
+ org_id:string
+}
 
-  const [licenses,setLicenses]=useState<License[]>([])
-  const [loading,setLoading]=useState(true)
+/* ================================================= */
 
-  const [club,setClub]=useState('')
-  const [devices,setDevices]=useState(5)
-  const [months,setMonths]=useState(12)
-  const [creating,setCreating]=useState(false)
+export default function TTAdmin(){
 
-  const [adminEmail,setAdminEmail]=useState('')
-  const [adminPassword,setAdminPassword]=useState('')
+/* ================= STATE ================= */
 
-  const [expanded,setExpanded]=useState<string|null>(null)
+const [orgs,setOrgs]=useState<Org[]>([])
+const [profiles,setProfiles]=useState<Profile[]>([])
+const [devices,setDevices]=useState<Device[]>([])
+const [loading,setLoading]=useState(true)
 
-  const [search,setSearch]=useState('')
-  const [statusFilter,setStatusFilter]=
-    useState<'all'|'active'|'blocked'>('all')
+const [expanded,setExpanded]=
+useState<string|null>(null)
 
-  const [sortBy,setSortBy]=
-    useState<SortKey>('expiry')
+/* CREATE ORG */
+
+const [orgName,setOrgName]=useState('')
+const [adminEmail,setAdminEmail]=useState('')
+const [months,setMonths]=useState(12)
+
+/* CREATE STAFF */
+
+const [staffEmail,setStaffEmail]=useState('')
+const [staffOrg,setStaffOrg]=useState('')
+const [staffRole,setStaffRole]=
+useState<Role>('staff')
 
 /* ================= LOAD ================= */
 
-useEffect(()=>{
- loadLicenses()
-},[])
+async function load(){
 
-async function loadLicenses(){
- setLoading(true)
- const {data}=await supabase
-   .from('licenses')
-   .select('*')
+ try{
 
- setLicenses((data||[]) as License[])
+  const res =
+   await fetch('/api/tt-admin',{
+    cache:'no-store'
+   })
+
+  const data = await res.json()
+
+  setOrgs(data.orgs ?? [])
+  setProfiles(data.profiles ?? [])
+  setDevices(data.devices ?? [])
+
+ }catch(err){
+  console.error(err)
+ }
+
  setLoading(false)
 }
 
+useEffect(()=>{
+ load()
+},[])
+
 /* ================= CREATE ORG ================= */
 
-async function createLicense(){
+async function createOrg(){
 
- if(!club.trim())
-   return alert('Enter organisation')
+ if(!orgName || !adminEmail)
+  return alert('Missing fields')
 
- if(!adminEmail||!adminPassword)
-   return alert('Admin credentials required')
-
- setCreating(true)
-
- const {
-   data:{session}
- }=await supabase.auth.getSession()
-
- const res=await fetch('/api/create-org',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({
-     club,
-     devices,
-     months,
-     adminEmail,
-     adminPassword,
-     requesterId:session?.user?.id
-   })
+ await fetch('/api/tt-admin',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   action:'create_org',
+   orgName,
+   adminEmail,
+   licenseMonths:months
+  })
  })
 
- const result=await res.json()
-
- setCreating(false)
-
- if(!result.success){
-   alert(result.message)
-   return
- }
-
- alert(`Organisation Ready ✅
-
-License: ${result.key}
-Admin: ${adminEmail}`)
-
- setClub('')
+ setOrgName('')
  setAdminEmail('')
- setAdminPassword('')
- setDevices(5)
- setMonths(12)
-
- loadLicenses()
+ load()
 }
 
+/* ================= CREATE STAFF ================= */
+console.log('staffOrg value =', staffOrg)
+async function createStaff() {
+
+  if(!staffEmail || !staffOrg)
+    return alert('Select organisation')
+
+  const res = await fetch('/api/tt-admin',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      action:'create_staff',
+      email:staffEmail,
+      orgId:staffOrg,
+      role:staffRole
+    })
+  })
+
+  const result = await res.json()
+
+  if(!result.success)
+    return alert(result.error)
+
+  alert(`Staff Created ✅
+Temporary Password:
+${result.tempPassword}`)
+
+  setStaffEmail('')
+  setStaffOrg('')
+  setStaffRole('staff')
+
+  load()
+}
 /* ================= ACTIONS ================= */
 
-async function toggleStatus(l:License){
- const newStatus=
-  l.status==='active'?'blocked':'active'
+async function extend(orgId:string,months:number){
 
- await supabase
-  .from('licenses')
-  .update({status:newStatus})
-  .eq('key',l.key)
-
- loadLicenses()
-}
-
-async function extendLicense(
- l:License,
- add:number
-){
- const d=l.expires_at
-   ?new Date(l.expires_at)
-   :new Date()
-
- d.setMonth(d.getMonth()+add)
-
- await supabase
-   .from('licenses')
-   .update({expires_at:d.toISOString()})
-   .eq('key',l.key)
-
- loadLicenses()
-}
-
-async function addDevices(
- l:License,
- add:number
-){
- await supabase
-  .from('licenses')
-  .update({
-    max_devices:
-      (l.max_devices||0)+add
+ await fetch('/api/tt-admin',{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   action:'extend_license',
+   orgId,
+   months
   })
-  .eq('key',l.key)
+ })
 
- loadLicenses()
+ load()
 }
 
-async function wipeDevices(l:License){
- if(!confirm('Remove ALL devices?'))return
+async function approveUser(id:string){
 
- await supabase
-  .from('licenses')
-  .update({allowed_devices:[]})
-  .eq('key',l.key)
+ await fetch('/api/tt-admin',{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   action:'approve_user',
+   userId:id
+  })
+ })
 
- loadLicenses()
+ load()
 }
 
-async function removeDevice(
- license:License,
- deviceId:string
-){
- const updated=
- (license.allowed_devices||[])
- .filter(d=>d!==deviceId)
+async function toggleRole(u:Profile){
 
- await supabase
-  .from('licenses')
-  .update({allowed_devices:updated})
-  .eq('key',license.key)
+ await fetch('/api/tt-admin',{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   action:'toggle_role',
+   userId:u.id,
+   currentRole:u.role
+  })
+ })
 
- loadLicenses()
+ load()
 }
 
-/* ================= ANALYTICS ================= */
+/* DEVICE */
 
-const analytics=useMemo(()=>{
+async function approveDevice(id:string){
 
- const totalOrgs=licenses.length
- const active=
-  licenses.filter(l=>l.status==='active').length
+ await fetch('/api/tt-admin',{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   action:'approve_device',
+   deviceId:id,
+   adminId:'tt-admin'
+  })
+ })
 
- const blocked=
-  licenses.filter(l=>l.status==='blocked').length
+ load()
+}
 
- const devicesUsed=
-  licenses.reduce(
-   (s,l)=>s+(l.allowed_devices?.length||0),
-   0
-  )
+async function revokeDevice(id:string){
 
- const capacity=
-  licenses.reduce(
-   (s,l)=>s+(l.max_devices||0),
-   0
-  )
+ await fetch('/api/tt-admin',{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   action:'revoke_device',
+   deviceId:id
+  })
+ })
 
- return{
-   totalOrgs,
-   active,
-   blocked,
-   devicesUsed,
-   capacity
- }
+ load()
+}
+async function renameDevice(deviceId:string){
 
-},[licenses])
+ const newName = prompt('Enter new device name')
 
-/* ================= FILTER ================= */
+ if(!newName || !newName.trim())
+  return
 
-const filtered=useMemo(()=>{
+ await fetch('/api/tt-admin',{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   action:'rename_device',
+   deviceId,
+   name:newName.trim()
+  })
+ })
 
- let list=[...licenses]
-
- if(search){
-  const s=search.toLowerCase()
-  list=list.filter(
-   l=>
-    l.club_name.toLowerCase().includes(s)||
-    l.key.toLowerCase().includes(s)
-  )
- }
-
- if(statusFilter!=='all')
-   list=list.filter(
-     l=>l.status===statusFilter
-   )
-
- return list
-
-},[licenses,search,statusFilter])
+ load()
+}
+/* ================= UI ================= */
 
 if(loading)
  return <div style={{padding:40}}>
-   Loading Control Panel…
+ Loading Admin…
  </div>
-
-/* ================= UI ================= */
 
 return(
 <div style={{
- padding:36,
+ padding:40,
  maxWidth:1300,
- margin:'0 auto',
- display:'flex',
- flexDirection:'column',
- gap:28
+ margin:'auto'
 }}>
 
-<h1 style={{
- fontSize:34,
- fontWeight:800
-}}>
-TrionTotte Command Center
-</h1>
-<div style={{ marginTop: 12 }}>
-  <button
-    className="btn btn-outline"
-    onClick={() => window.location.href = 'tt-admin/devices'}
-  >
-    🖥 Device Control Center
-  </button>
-</div>
-{/* KPI */}
-<div style={{
-display:'grid',
-gridTemplateColumns:
-'repeat(auto-fit,minmax(180px,1fr))',
-gap:16
-}}>
-<Metric title="Organisations"
- value={analytics.totalOrgs}/>
-<Metric title="Active"
- value={analytics.active}/>
-<Metric title="Blocked"
- value={analytics.blocked}/>
-<Metric title="Devices Used"
- value={analytics.devicesUsed}/>
-<Metric title="Capacity"
- value={analytics.capacity}/>
-</div>
+<h1>TrionTotte Admin Control</h1>
 
-{/* CREATE */}
-<div className="card" style={{padding:24}}>
+{/* ================= CREATE ORG ================= */}
+
+<div className="card" style={{padding:20,marginBottom:25}}>
 
 <h3>Create Organisation License</h3>
 
-<div style={{
-display:'flex',
-gap:10,
-flexWrap:'wrap'
-}}>
-
 <input
-placeholder="Organisation name"
-value={club}
-onChange={e=>setClub(e.target.value)}
-style={{flex:1,padding:12}}
+placeholder="Organisation Name"
+value={orgName}
+onChange={e=>setOrgName(e.target.value)}
 />
 
 <input
-type="email"
-placeholder="Org Admin Email"
+placeholder="Admin Email"
 value={adminEmail}
 onChange={e=>setAdminEmail(e.target.value)}
-style={{flex:1,padding:12}}
-/>
-
-<input
-type="password"
-placeholder="Temporary Password"
-value={adminPassword}
-onChange={e=>setAdminPassword(e.target.value)}
-style={{flex:1,padding:12}}
-/>
-
-<input
-type="number"
-value={devices}
-onChange={e=>
- setDevices(Number(e.target.value))
-}
-style={{width:120,padding:12}}
 />
 
 <select
 value={months}
-onChange={e=>
- setMonths(Number(e.target.value))
-}
-style={{padding:12}}
+onChange={e=>setMonths(Number(e.target.value))}
 >
-<option value={3}>3 months</option>
-<option value={6}>6 months</option>
-<option value={12}>12 months</option>
-<option value={24}>24 months</option>
+<option value={3}>3 Months</option>
+<option value={6}>6 Months</option>
+<option value={12}>12 Months</option>
 </select>
 
-</div>
-
-<button
-onClick={createLicense}
-disabled={creating}
-className="btn btn-primary"
-style={{marginTop:12}}
->
-{creating?'Generating…':'Generate License'}
+<button onClick={createOrg}>
+Create Organisation
 </button>
 
 </div>
 
-{/* ORGS */}
-<div className="card" style={{padding:22}}>
+{/* ================= CREATE STAFF ================= */}
 
-<h3>Organisations</h3>
+<div className="card" style={{padding:20,marginBottom:25}}>
 
-{filtered.map(l=>{
+<h3>Create Staff</h3>
 
-const used=l.allowed_devices?.length||0
+<input
+placeholder="Staff Email"
+value={staffEmail}
+onChange={e=>setStaffEmail(e.target.value)}
+/>
+
+<select
+value={staffOrg}
+onChange={e=>setStaffOrg(e.target.value)}
+>
+<option value="">Select Organisation</option>
+{orgs.map(o=>(
+<option key={o.id} value={o.id}>
+{o.name}
+</option>
+))}
+</select>
+
+<select
+value={staffRole}
+onChange={e=>
+ setStaffRole(e.target.value as Role)
+}
+>
+<option value="owner">Owner</option>
+<option value="admin">Admin</option>
+<option value="coach">Coach</option>
+<option value="physio">Physio</option>
+<option value="analyst">Analyst</option>
+<option value="staff">Staff</option>
+</select>
+
+<button onClick={createStaff}>
+Create Staff
+</button>
+
+</div>
+
+{/* ================= ORGS ================= */}
+
+{orgs.map(org=>{
+
+const staff =
+profiles.filter(
+p=>p.org_id===org.id
+)
+
+const orgDevices =
+devices.filter(
+d=>d.org_id===org.id
+)
 
 return(
-<div key={l.key}
+
+<div key={org.id}
 style={{
-border:'1px solid var(--tt-border)',
-borderRadius:14,
-padding:16,
-marginBottom:12
+border:'1px solid #333',
+padding:20,
+marginBottom:20,
+borderRadius:12
 }}>
 
-<b>{l.club_name}</b>
+<h3>{org.name}</h3>
 
-<div style={{fontSize:12}}>
-Key: {l.key}
+<div>
+  License:{
+    org.expires_at
+      ? new Date(org.expires_at).toLocaleDateString()
+      : 'No License Set'
+  }
 </div>
 
-<div style={{
-marginTop:10,
+<div style={{display:'flex',gap:8}}>
+
+<button onClick={()=>extend(org.id,3)}>+3m</button>
+<button onClick={()=>extend(org.id,6)}>+6m</button>
+<button onClick={()=>extend(org.id,12)}>+12m</button>
+
+<button
+onClick={()=>
+setExpanded(
+expanded===org.id?null:org.id
+)}>
+Manage
+</button>
+
+</div>
+
+{expanded===org.id && (
+
+<div style={{marginTop:15}}>
+
+<h4>Staff</h4>
+
+{staff.map(s=>(
+
+<div key={s.id}
+style={{
 display:'flex',
-gap:8,
-flexWrap:'wrap'
+justifyContent:'space-between'
 }}>
 
+<span>{s.email} ({s.role})</span>
+
+<div>
+
+{!s.approved &&
 <button
-onClick={()=>toggleStatus(l)}
-className="btn">
-{l.status==='active'
-?'Block':'Unblock'}
-</button>
+onClick={()=>approveUser(s.id)}>
+Approve
+</button>}
 
 <button
-onClick={()=>extendLicense(l,12)}
-className="btn btn-outline">
-+12m
-</button>
-
-<button
-onClick={()=>addDevices(l,5)}
-className="btn btn-outline">
-+5 Devices
-</button>
-
-<button
-onClick={()=>wipeDevices(l)}
-className="btn btn-outline">
-Wipe Devices
+onClick={()=>toggleRole(s)}>
+Toggle Role
 </button>
 
 </div>
 
 </div>
+))}
+
+<h4>Devices</h4>
+
+{orgDevices.map(d=>(
+
+<div key={d.device_id}
+style={{
+ display:'flex',
+ justifyContent:'space-between',
+ alignItems:'center'
+}}>
+
+<span>
+ {d.device_name ?? 'Unnamed Device'}
+</span>
+
+<div style={{display:'flex',gap:6}}>
+
+<button
+ onClick={()=>approveDevice(d.device_id)}>
+Approve
+</button>
+
+<button
+ onClick={()=>revokeDevice(d.device_id)}>
+Revoke
+</button>
+
+<button
+ onClick={()=>renameDevice(d.device_id)}>
+Rename
+</button>
+
+</div>
+
+</div>
+))}
+
+
+</div>
+
+)}
+
+</div>
+
 )
 
 })}
 
-</div>
-
-</div>
-)
-}
-
-function Metric({
-title,
-value
-}:any){
-return(
-<div className="card"
-style={{padding:18}}>
-<div style={{fontSize:12}}>
-{title}
-</div>
-<div style={{
-fontSize:26,
-fontWeight:800
-}}>
-{value}
-</div>
 </div>
 )
 }

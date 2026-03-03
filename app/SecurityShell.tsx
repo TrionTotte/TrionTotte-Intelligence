@@ -1,11 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
+import { useAuth } from './lib/auth/useAuth'
+import { startAuthEngine } from './lib/auth/authEngine'
 import { supabase } from './lib/cloud/supabaseClient'
-import { getCurrentUser } from './lib/db/userStore'
-import { getDeviceIdentity } from './lib/governance/deviceIdentity'
-import { enforceKill } from './lib/governance/killSwitch'
 import { clearCurrentUser } from './lib/db/userStore'
 
 
@@ -17,342 +16,142 @@ export default function SecurityShell({
 
   const router = useRouter()
   const pathname = usePathname()
-  const isPublicRoute =
-  pathname === '/login' ||
-  pathname.startsWith('/activate') ||
-  pathname === '/billing'
-
-  const [hydrated, setHydrated] = useState(false)
-  const [checked, setChecked] = useState(false)
-  const [isAdminUI, setIsAdminUI] = useState(false)
-  const [userRole, setUserRole] = useState<string | null>(null)
-  const TT_ADMIN_EMAIL = 'azhar@triontotte.com'
-  const [roleResolved, setRoleResolved] = useState(false)
-
-  /* =================================================
-     CLIENT HYDRATION
-  ================================================= */
+  const auth = useAuth()
+const isRecoveryFlow =
+  typeof window !== 'undefined' &&
+  window.location.hash.includes('type=recovery')
+  /* ================= DEBUG ================= */
 
   useEffect(() => {
-    setHydrated(true)
-  }, [])
-/* =================================================
-   AUTH STATE LISTENER
-================================================= */
-
-
-
-  /* =================================================
-     MAIN SECURITY ENGINE
-  ================================================= */
-
-  useEffect(() => {
-
-    if (!hydrated) return
-
-    let killInterval: NodeJS.Timeout | null = null
-
-    async function secure() {
-          /* ================= PUBLIC ROUTES ================= */
+    console.log('➡ PATH:', pathname)
+  }, [pathname])
 
   /* ================= PUBLIC ROUTES ================= */
-
-if (pathname.startsWith('/activate')) {
-  setChecked(true)
-  setRoleResolved(true)
-  return
-}
-
-  // 🚨 ALWAYS reset authority first
-  setChecked(false)
-  setRoleResolved(false)
-  setUserRole(null)
-  setIsAdminUI(false)
-
-  
-
-      /* ================= GLOBAL KILL ================= */
-
-      try {
-        await enforceKill()
-      } catch {
-        localStorage.clear()
-        router.replace('/activate')
-        return
-      }
-
-      
-
-      
-/* ================= DEVICE STATE ================= */
-
-const licenseKey =
-  localStorage.getItem('tt_license_key')
-
-const expiry =
-  localStorage.getItem('tt_expiry')
-
-const storedDeviceId =
-  localStorage.getItem('tt_device_id')
-
-const storedOrgId =
-  localStorage.getItem('tt_org_id')
-
-const currentDeviceId =
-  getDeviceIdentity()
-
-if (
-  !licenseKey ||
-  !expiry ||
-  !storedDeviceId ||
-  !storedOrgId
-) {
-  router.replace('/activate')
-  return
-}
-
-if (storedDeviceId !== currentDeviceId) {
-  localStorage.clear()
-  router.replace('/activate')
-  return
-}
-
-if (new Date(expiry) < new Date()) {
-  localStorage.clear()
-  router.replace('/activate')
-  return
-}
-
-/* ================= PRE-AUTH ROUTES ================= */
-
-if (
-  pathname === '/login' ||
-  pathname === '/billing'
-) {
-  setChecked(true)
-  setRoleResolved(true)
-  return
-}
-/* ================= AUTH SESSION ================= */
-
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      /* ✅ CRITICAL LOGIN GUARD */
-      const staffSession =
-  localStorage.getItem('tt_staff_session')
-
-if (!session && !staffSession) {
-  setChecked(true)
-  router.replace('/login')
-  return
-}
-
-      /* ================= PROFILE ================= */
-
-/* ================= ROLE RESOLUTION ================= */
-
-let role: string | null = null
-let orgId: string | null = null
-
-const staffSessionRaw =
-  localStorage.getItem('tt_staff_session')
-
-/* ===== STAFF LOGIN ===== */
-if (!session && staffSessionRaw) {
-
-  try {
-    const staffSession =
-      JSON.parse(staffSessionRaw)
-
-    role = staffSession.role
-    orgId = staffSession.orgId
-
-  } catch {
-    localStorage.removeItem('tt_staff_session')
-    router.replace('/login')
-    return
-  }
-
-}
-
-/* ===== ADMIN / SUPABASE LOGIN ===== */
-else if (session) {
-
-  // ✅ Check admin profiles table
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('org_id, role')
-    .eq('id', session.user.id)
-    .maybeSingle()
-
-  if (profile) {
-    role = profile.role
-    orgId = profile.org_id
-  } else {
-
-    // ✅ Check users table
-    const { data: user } = await supabase
-      .from('users')
-      .select('org_id, role')
-      .eq('id', session.user.id)
-      .maybeSingle()
-
-    if (user) {
-      role = user.role
-      orgId = user.org_id
-    }
-  }
-}
-
-/* ===== FINAL VALIDATION ===== */
-
-if (!role || !orgId) {
-  router.replace('/login')
-  return
-}
-
-setUserRole(role)
-setRoleResolved(true)
-/* ================= ROLE FLAGS ================= */
-
-const isTTAdmin = role === 'tt_admin'
-const isOrgAdmin = role === 'org_admin'
-const isAdmin = role === 'admin'
-const isStaff =
-  role === 'coach' ||
-  role === 'staff' ||
-  role === 'physio'
-/* ================= TT ADMIN ================= */
-
-if (isTTAdmin) {
-
-  setIsAdminUI(true)
-
-  // Platform owner restricted to tt-admin
-  if (!pathname.startsWith('/tt-admin')) {
-    router.replace('/tt-admin')
-    return
-  }
-
-  setChecked(true)
-  return
-}
-
-
-/* ================= STAFF SECURITY ================= */
-/* 🚨 DENY FIRST */
-
-if (isStaff) {
-
-  setIsAdminUI(false)
-setUserRole(role)
-setRoleResolved(true)
-setChecked(true)
-
-  // Block admin systems completely
-  if (
-    pathname.startsWith('/admin') ||
-    pathname.startsWith('/tt-admin')
-  ) {
-    router.replace('/teams')
-    return
-  }
-
-  // Correct landing behaviour
-  if (
-    pathname === '/' ||
+const isRecovery =
+  typeof window !== 'undefined' &&
+  window.location.hash.includes('type=recovery')
+  const isPublicRoute =
     pathname === '/login' ||
-    pathname === '/switch'
-  ) {
-    router.replace('/teams')
-    return
-  }
+    pathname.startsWith('/activate') ||
+    pathname === '/billing' ||
+    isRecovery 
 
-  setChecked(true)
-  return
-}
+  /* ================= START AUTH ENGINE ================= */
 
-/* ================= ORG ISOLATION ================= */
+  useEffect(() => {
+    startAuthEngine()
+  }, [])
+useEffect(() => {
 
-if (orgId !== storedOrgId) {
-  localStorage.clear()
-  router.replace('/activate')
-  return
-}
+  if (typeof window === 'undefined') return
 
+  const hash = window.location.hash
 
-/* ================= ORG ADMIN ================= */
-/* ✅ ALLOW AFTER STAFF BLOCK */
+  if (!hash) return
 
-if (isOrgAdmin || isAdmin) {
+  const params = new URLSearchParams(hash.replace('#',''))
 
-  setIsAdminUI(true)
+  const type = params.get('type')
+
+  if (type !== 'recovery') return
+
+  console.log('Recovery session detected')
+
+  router.replace('/reset-password')
+
+}, [router])
+  /* ================= REDIRECT UNAUTH ================= */
+
+  useEffect(() => {
+    if (
+      auth.state === 'unauthenticated' &&
+      !isPublicRoute
+    ) {
+      router.replace('/login')
+    }
+  }, [auth.state, router, isPublicRoute])
+
+  /* =====================================================
+     ✅ ROOT LANDING RESOLVER (NEW — IMPORTANT)
+  ===================================================== */
+
+  useEffect(() => {
+
+    if (auth.state !== 'authenticated'|| isRecoveryFlow)
+      return
+
+    /* only decide landing at root */
+    if (pathname !== '/')
+      return
+
+    const role = auth.role
+
+    if (
+      role === 'admin' ||
+      role === 'org_admin'
+    ) {
+      router.replace('/admin')
+      return
+    }
+
+    if (
+      role === 'coach' ||
+      role === 'staff' ||
+      role === 'physio'
+    ) {
+      router.replace('/teams')
+      return
+    }
+
+    if (role === 'tt_admin') {
+      router.replace('/tt-admin')
+    }
+
+  }, [auth.state, auth.role, pathname, router, isRecoveryFlow])
+
+  /* ================= BOOT STATE ================= */
 
   if (
-    pathname === '/' ||
-    pathname === '/login'
+    auth.state === 'booting' &&
+    !isPublicRoute
   ) {
-    router.replace('/admin')
-    return
+    return (
+      <div style={{ padding: 40 }}>
+        Securing…
+      </div>
+    )
   }
 
-  setChecked(true)
-  return
-}
+  /* ================= BLOCK PRIVATE ================= */
 
+  if (
+    auth.state !== 'authenticated' &&
+    !isPublicRoute
+  ) {
+    return null
+  }
 
-/* ================= DEFAULT SAFE FALLBACK ================= */
+  /* ================= ROLE ================= */
 
-setIsAdminUI(false)
-setChecked(true)
-return
-      /* ================= LIVE KILL ================= */
+  const role = auth.role
 
-      killInterval = setInterval(async () => {
-        try {
-          await enforceKill()
-        } catch {
-          localStorage.clear()
-          router.replace('/activate')
-        }
-      }, 60000)
-    }
+  const isAdminUI =
+    role === 'admin' ||
+    role === 'org_admin' ||
+    role === 'tt_admin'
 
-    secure()
-
-    return () => {
-      if (killInterval)
-        clearInterval(killInterval)
-    }
-
-  }, [pathname, router, hydrated])
-
-  /* ================= LOADER ================= */
-
-  
-
-  /* ================= FLOAT NAV ================= */
+  /* ================= FLOAT NAV VISIBILITY ================= */
 
   const hideFloating =
-    pathname.startsWith('/activate') ||
     pathname === '/login' ||
-    pathname === '/switch' ||
-    pathname === '/billing' ||
+    pathname.startsWith('/activate') ||
     pathname.includes('/group-session/live')
 
- if (!checked || !roleResolved) {
-  return (
-    <div style={{ padding: 40 }}>
-      Loading secure session…
-    </div>
-  )
-}
+  /* ================= RENDER ================= */
 
-return (
-  <>
-    {children}
+  return (
+    <>
+      {children}
 
       {!hideFloating && (
         <div
@@ -377,7 +176,7 @@ return (
             onClick={() => router.push('/teams')}
             className="btn btn-outline"
           >
-            🏠
+          🛡️
           </button>
 
           <button
@@ -386,55 +185,50 @@ return (
           >
             🏃‍♂️
           </button>
+          
 
-          {checked &&
- roleResolved &&
- (
-   userRole === 'tt_admin' ||
-   userRole === 'org_admin' ||
-   userRole === 'admin'
- ) && (
-  <button
-    onClick={() => router.push('/admin')}
-    className="btn btn-outline"
-  >
-    🧑‍💼
-  </button>
-)}
+          {isAdminUI && (
+            <button
+              onClick={() => router.push('/admin')}
+              className="btn btn-outline"
+            >
+              🧑‍💼
+            </button>
+          )}
 
-  
+          <button
+            onClick={async () => {
 
-<button
-  onClick={async () => {
+              const license =
+                localStorage.getItem('tt_license_key')
+              const device =
+                localStorage.getItem('tt_device_id')
+              const org =
+                localStorage.getItem('tt_org_id')
+              const expiry =
+                localStorage.getItem('tt_expiry')
 
-    // ✅ Preserve device + license identity
-    const license = localStorage.getItem('tt_license_key')
-    const device = localStorage.getItem('tt_device_id')
-    const org = localStorage.getItem('tt_org_id')
-    const expiry = localStorage.getItem('tt_expiry')
+              await supabase.auth.signOut()
 
-    // ✅ REAL AUTH LOGOUT
-    await supabase.auth.signOut()
+              localStorage.clear()
 
-    // ✅ Clear runtime memory
-    localStorage.clear()
+              if (license)
+                localStorage.setItem('tt_license_key', license)
+              if (device)
+                localStorage.setItem('tt_device_id', device)
+              if (org)
+                localStorage.setItem('tt_org_id', org)
+              if (expiry)
+                localStorage.setItem('tt_expiry', expiry)
 
-    // ✅ Restore required activation identity
-    if (license) localStorage.setItem('tt_license_key', license)
-    if (device) localStorage.setItem('tt_device_id', device)
-    if (org) localStorage.setItem('tt_org_id', org)
-    if (expiry) localStorage.setItem('tt_expiry', expiry)
+              clearCurrentUser()
 
-    clearCurrentUser()
-
-    // ✅ HARD APP RESET (important)
-    window.location.href = '/login'
-
-  }}
-  className="btn btn-outline"
->
-  🔄
-</button>
+              window.location.href = '/login'
+            }}
+            className="btn btn-outline"
+          >
+            🔄
+          </button>
         </div>
       )}
     </>

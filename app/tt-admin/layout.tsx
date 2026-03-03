@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabase } from '@/app/lib/cloud/supabaseClient'
+import { supabase } from '../../app/lib/cloud/supabaseClient'
 
 export default function TTAdminLayout({
   children,

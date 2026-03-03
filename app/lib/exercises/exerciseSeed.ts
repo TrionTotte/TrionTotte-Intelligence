@@ -1,12 +1,10 @@
 /* =====================================================
    TRIONTOTTE — ELITE PERFORMANCE EXERCISE INTELLIGENCE
-   Enterprise Safe Schema
+   v2 — POSITION INTELLIGENT DATABASE
 ===================================================== */
 
 export type Exercise = {
   name: string
-
-  /* ================= BODY REGION ================= */
 
   bodyPart:
     | 'quad'
@@ -32,8 +30,6 @@ export type Exercise = {
     | 'forearm'
     | 'neck'
 
-  /* ================= TRAINING PHASE ================= */
-
   category:
     | 'rehab'
     | 'return_to_play'
@@ -43,16 +39,8 @@ export type Exercise = {
 
   intensity: 'low' | 'moderate' | 'high'
 
-  /* ================= MEDICAL ================= */
-
-  injury?: string
-
-  /* ================= ELITE FILTERING ================= */
-
   sports?: string[]
   positions?: string[]
-
-  /* ================= PERFORMANCE INTELLIGENCE ================= */
 
   performanceTags?: (
     | 'acceleration'
@@ -70,8 +58,6 @@ export type Exercise = {
 
   riskReduction?: string[]
 
-  /* ================= BFR INTELLIGENCE ================= */
-
   bfrCompatible?: boolean
   unilateral?: boolean
   eccentricLoad?: boolean
@@ -85,19 +71,16 @@ export type Exercise = {
 
 export const EXERCISE_SEED: Exercise[] = [
 
-/* ================= GOALKEEPER / SHOULDER ================= */
+/* ================= GOALKEEPER ================= */
 
 {
-  name: 'External Rotation Band',
-  bodyPart: 'rotator_cuff',
-  category: 'rehab',
-  intensity: 'low',
-  sports: ['Football', 'Hockey'],
+  name: 'Half Kneeling Landmine Press',
+  bodyPart: 'shoulder',
+  category: 'strength',
+  intensity: 'moderate',
+  sports: ['Football'],
   positions: ['Goalkeeper'],
-  performanceTags: ['stability'],
-  riskReduction: ['shoulder'],
-  bfrCompatible: true,
-  jointStress: 'low'
+  performanceTags: ['power_output','stability']
 },
 
 {
@@ -109,6 +92,17 @@ export const EXERCISE_SEED: Exercise[] = [
   bfrCompatible: true
 },
 
+{
+  name: 'External Rotation Band',
+  bodyPart: 'rotator_cuff',
+  category: 'rehab',
+  intensity: 'low',
+  positions: ['Goalkeeper'],
+  performanceTags: ['stability'],
+  riskReduction: ['shoulder'],
+  bfrCompatible: true
+},
+
 /* ================= HAMSTRING ELITE ================= */
 
 {
@@ -116,12 +110,19 @@ export const EXERCISE_SEED: Exercise[] = [
   bodyPart: 'hamstring',
   category: 'preseason',
   intensity: 'high',
-  sports: ['Football','Rugby'],
+  sports: ['Football'],
   positions: ['Striker','Winger','Full Back'],
-  performanceTags: ['deceleration','power_output'],
   eccentricLoad: true,
-  riskReduction: ['hamstring'],
-  jointStress: 'moderate'
+  performanceTags: ['deceleration','power_output']
+},
+
+{
+  name: 'Razor Curl',
+  bodyPart: 'hamstring',
+  category: 'strength',
+  intensity: 'high',
+  positions: ['Striker','Winger'],
+  eccentricLoad: true
 },
 
 {
@@ -129,30 +130,38 @@ export const EXERCISE_SEED: Exercise[] = [
   bodyPart: 'hamstring',
   category: 'return_to_play',
   intensity: 'moderate',
-  eccentricLoad: true,
   bfrCompatible: true
 },
 
-/* ================= MIDFIELDER LOAD ================= */
+/* ================= QUAD / MIDFIELD ================= */
 
 {
   name: 'Cyclist Squat',
   bodyPart: 'quad',
   category: 'strength',
   intensity: 'moderate',
-  sports: ['Football'],
   positions: ['Central Midfielder','Defensive Midfielder'],
   performanceTags: ['endurance'],
   bfrCompatible: true
 },
 
 {
-  name: 'Box Squat',
+  name: 'Tempo Goblet Squat',
   bodyPart: 'quad',
-  category: 'strength',
+  category: 'in_season',
   intensity: 'moderate',
-  performanceTags: ['power_output'],
-  jointStress: 'moderate'
+  positions: ['Central Midfielder'],
+  performanceTags: ['endurance'],
+  bfrCompatible: true
+},
+
+{
+  name: 'Reverse Lunge',
+  bodyPart: 'quad',
+  category: 'return_to_play',
+  intensity: 'moderate',
+  unilateral: true,
+  bfrCompatible: true
 },
 
 /* ================= GLUTE POWER ================= */
@@ -175,29 +184,6 @@ export const EXERCISE_SEED: Exercise[] = [
   bfrCompatible: true
 },
 
-/* ================= CORE CONTROL ================= */
-
-{
-  name: 'Side Plank',
-  bodyPart: 'core',
-  category: 'rehab',
-  intensity: 'low',
-  performanceTags: ['anti_rotation','stability'],
-  riskReduction: ['groin','lower_back'],
-  bfrCompatible: true
-},
-
-{
-  name: 'Bird Dog',
-  bodyPart: 'core',
-  category: 'rehab',
-  intensity: 'low',
-  performanceTags: ['stability'],
-  jointStress: 'low'
-},
-
-/* ================= POWER DEVELOPMENT ================= */
-
 {
   name: 'Trap Bar Deadlift',
   bodyPart: 'glute',
@@ -207,13 +193,56 @@ export const EXERCISE_SEED: Exercise[] = [
   jointStress: 'high'
 },
 
+/* ================= GROIN / DEFENSIVE ================= */
+
 {
-  name: 'Reverse Lunge',
-  bodyPart: 'quad',
+  name: 'Copenhagen Plank',
+  bodyPart: 'groin',
   category: 'return_to_play',
   intensity: 'moderate',
-  unilateral: true,
+  positions: ['Defensive Midfielder','Center Back'],
+  performanceTags: ['stability','anti_rotation'],
+  riskReduction: ['groin'],
   bfrCompatible: true
+},
+
+{
+  name: 'Lateral Sled Drag',
+  bodyPart: 'groin',
+  category: 'preseason',
+  intensity: 'high',
+  positions: ['Defensive Midfielder','Full Back'],
+  performanceTags: ['change_of_direction']
+},
+
+/* ================= CORE CONTROL ================= */
+
+{
+  name: 'Side Plank',
+  bodyPart: 'core',
+  category: 'rehab',
+  intensity: 'low',
+  performanceTags: ['anti_rotation','stability'],
+  bfrCompatible: true
+},
+
+{
+  name: 'Bird Dog',
+  bodyPart: 'core',
+  category: 'rehab',
+  intensity: 'low',
+  performanceTags: ['stability']
+},
+
+/* ================= POWER DEVELOPMENT ================= */
+
+{
+  name: 'Depth Drop To Vertical Jump',
+  bodyPart: 'glute',
+  category: 'preseason',
+  intensity: 'high',
+  positions: ['Center Back','Striker'],
+  performanceTags: ['landing','power_output']
 }
 
 ]

@@ -48,7 +48,10 @@ if (!team) {
 
   // 🔵 CLOUD BACKUP
   try {
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
+    console.log('ORG ID USED FOR INSERT:', orgId)
+    const { data: userCheck } = await supabase.auth.getUser()
+console.log('INSERT AUTH USER:', userCheck?.user)
     if (!orgId) return athlete
 
     const { error } = await supabase.from('athletes').upsert({
@@ -83,7 +86,7 @@ async get(id: string): Promise<any | null> {
 
   // 2️⃣ If missing → fetch from cloud
   try {
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
     if (!orgId) return null
 
     const { data } = await supabase
@@ -110,7 +113,7 @@ async list(): Promise<any[]> {
 
   // 🔵 Pull all org athletes from cloud
   try {
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
     if (orgId) {
       const { data } = await supabase
         .from('athletes')
@@ -136,7 +139,8 @@ async list(): Promise<any[]> {
 /* ================= LIST BY TEAM (TEAM PAGE SYNC FIX) ================= */
 async listByTeam(teamId: string): Promise<any[]> {
   if (!teamId) return []
-
+const { data: authData } = await supabase.auth.getUser()
+console.log("AUTH USER:", authData?.user)
   const db = await getDb()
 
   // Do NOT block if team not locally cached
@@ -144,7 +148,7 @@ async listByTeam(teamId: string): Promise<any[]> {
 
   // 🔵 Pull from cloud
   try {
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
     if (orgId) {
       const { data } = await supabase
         .from('athletes')
@@ -180,7 +184,7 @@ async update(id: string, updates: any): Promise<any | null> {
   // If not in local DB, fetch from cloud
   if (!existing) {
     try {
-      const orgId = getOrgId()
+      const orgId = await getOrgId()
       if (!orgId) return null
 
       const { data } = await supabase
@@ -256,7 +260,7 @@ const updated = {
 
   // Push to cloud
   try {
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
     if (!orgId) return updated
 
     await supabase.from('athletes').upsert({
@@ -360,7 +364,7 @@ if (!team) {
   })
 
   try {
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
     if (!orgId) return newSession
 
     await supabase.from('sessions').insert({

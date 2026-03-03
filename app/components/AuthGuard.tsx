@@ -25,7 +25,7 @@ export default function AuthGuard({ children }: any) {
           pathname.startsWith('/patients/') ||
           pathname === '/dashboard'
         ) {
-          router.replace('/switch')
+          router.replace('/')
           return
         }
       }

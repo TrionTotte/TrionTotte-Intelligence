@@ -1,27 +1,13 @@
-'use client'
-
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-
 export default function Home() {
+  /*
+    Root route intentionally empty.
 
-  const router = useRouter()
+    Routing authority is handled by:
+    ✅ SecurityShell
+    ✅ AuthEngine
 
-  useEffect(() => {
-
-    const license = localStorage.getItem('tt_license_key')
-    const device = localStorage.getItem('tt_device_id')
-
-    /* ================= NOT ACTIVATED ================= */
-    if (!license || !device) {
-      router.replace('/activate')
-      return
-    }
-
-    /* ================= STAFF SELECTION ================= */
-    router.replace('/switch')
-
-  }, [])
+    DO NOT add redirects here.
+  */
 
   return null
 }

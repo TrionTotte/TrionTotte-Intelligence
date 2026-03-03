@@ -3,6 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/app/lib/cloud/supabaseClient'
+ import { refreshAuth } from '@/app/lib/auth/authEngine'
+ import { getOrgId } from '@/app/lib/cloud/getOrgId'
+ import { getDeviceIdentity } from '@/app/lib/governance/deviceIdentity'
+ 
 
 export default function LoginPage() {
   const router = useRouter()
@@ -42,9 +46,37 @@ const [selectedStaff, setSelectedStaff] =
       setMessage(error.message)
       return
     }
+/* ================= ADMIN RUNTIME SESSION ================= */
 
-    // ✅ successful login
-    router.replace('/')
+const {
+  data: { user },
+} = await supabase.auth.getUser()
+
+if (user) {
+
+  const { data: profile } =
+    await supabase
+      .from('profiles')
+      .select('role, org_id')
+      .eq('id', user.id)
+      .single()
+
+  if (profile) {
+
+    localStorage.setItem(
+      'tt_admin_session',
+      JSON.stringify({
+        userId: user.id,
+        orgId: profile.org_id,
+        role: profile.role,
+        type: 'admin',
+      })
+    )
+  }
+}
+   
+  await refreshAuth()
+router.replace('/')
   }
 
   /* ================= RESET PASSWORD ================= */
@@ -117,16 +149,28 @@ async function loginStaff() {
     console.log('✅ STAFF LOGIN SUCCESS')
 
     /* ✅ CREATE STAFF RUNTIME SESSION */
-    localStorage.setItem(
-      'tt_staff_session',
-      JSON.stringify({
-        userId: result.userId,
-        orgId: result.orgId,
-        role: 'staff',
-      })
-    )
+    /* ✅ remove admin session so staff becomes authority */
+localStorage.removeItem('tt_admin_session')
 
-    router.replace('/teams')
+/* ✅ create valid staff runtime session */
+localStorage.setItem(
+  'tt_staff_session',
+  JSON.stringify({
+    userId: result.userId || selectedStaff.id,
+    orgId:
+      result.orgId ||
+      localStorage.getItem('tt_org_id'),
+    role:
+      result.role ||
+      selectedStaff.role ||
+      'staff',
+  })
+)
+
+/* ✅ refresh auth engine */
+await refreshAuth()
+
+router.replace('/')
 
   } catch (err) {
 
@@ -148,8 +192,7 @@ useEffect(() => {
 
     console.log('Loading staff...')
 
-    const orgId =
-      localStorage.getItem('tt_org_id')
+    const orgId = await getOrgId()
 
     console.log('ORG ID:', orgId)
 
@@ -279,17 +322,7 @@ useEffect(() => {
             ? 'Signing in…'
             : 'Login'}
         </button>
-<button
-  type="button"
-  onClick={() => setStaffMode(true)}
-  className="btn btn-outline"
-  style={{
-    width: '100%',
-    marginTop: 12,
-  }}
->
-  Staff Login
-</button>
+
         {/* RESET PASSWORD */}
         <button
           onClick={resetPassword}

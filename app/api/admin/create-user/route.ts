@@ -25,7 +25,10 @@ export async function POST(req: Request) {
     const authHeader = req.headers.get('authorization')
 
     if (!authHeader)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
 
     const token = authHeader.replace('Bearer ', '')
 
@@ -35,20 +38,24 @@ export async function POST(req: Request) {
     } = await supabaseAnon.auth.getUser(token)
 
     if (userError || !user)
-      return NextResponse.json({ error: 'Invalid session' }, { status: 401 })
-
+      return NextResponse.json(
+        { error: 'Invalid session' },
+        { status: 401 }
+      )
 
     /* ========= BODY ========= */
 
-    const { email, fullName, role, orgId } = await req.json()
+    const { email, fullName, role } = await req.json()
 
-    if (!email || !fullName || !role || !orgId)
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
-
+    if (!email || !fullName || !role)
+      return NextResponse.json(
+        { error: 'Missing fields' },
+        { status: 400 }
+      )
 
     /* ========= VERIFY ADMIN ========= */
 
-    const { data: adminProfile } =
+    const { data: adminProfile, error: profileError } =
       await supabaseAdmin
         .from('profiles')
         .select('role, org_id')
@@ -56,9 +63,10 @@ export async function POST(req: Request) {
         .single()
 
     if (
+      profileError ||
       !adminProfile ||
-      adminProfile.role !== 'org_admin' ||
-      adminProfile.org_id !== orgId
+      !['admin', 'org_admin', 'tt_admin']
+        .includes(adminProfile.role)
     ) {
       return NextResponse.json(
         { error: 'Admin permission required' },
@@ -66,25 +74,8 @@ export async function POST(req: Request) {
       )
     }
 
-
-    /* ========= LICENSE ========= */
-
-    const { data: orgProfile } =
-      await supabaseAdmin
-        .from('profiles')
-        .select('org_license_key')
-        .eq('org_id', orgId)
-        .eq('role', 'org_admin')
-        .maybeSingle()
-
-    if (!orgProfile)
-      return NextResponse.json(
-        { error: 'License not found' },
-        { status: 400 }
-      )
-
-    const licenseKey = orgProfile.org_license_key
-
+    /* ✅ TRUST BACKEND ORG ONLY */
+    const orgId = adminProfile.org_id
 
     /* ========= CREATE AUTH USER ========= */
 
@@ -122,10 +113,9 @@ export async function POST(req: Request) {
       userId = authData.user.id
     }
 
+    /* ========= UPSERT USERS ========= */
 
-    /* ========= UPSERT PROFILE ========= */
-
-    const { error: profileError } =
+    const { error: usersError } =
       await supabaseAdmin
         .from('users')
         .upsert({
@@ -134,41 +124,24 @@ export async function POST(req: Request) {
           full_name: fullName,
           role,
           org_id: orgId,
-          
         })
 
-    if (profileError) throw profileError
-
-
-    /* ========= UPSERT USERS ========= */
-
-    /* ========= UPSERT USERS ========= */
-
-const { error: usersError } =
-  await supabaseAdmin
-    .from('users')
-    .upsert({
-      id: userId,
-      full_name: fullName,
-      email,
-      role,
-      org_id: orgId
-    })
-
-if (usersError) throw usersError
-
+    if (usersError) throw usersError
 
     return NextResponse.json({ success: true })
 
   } catch (err: any) {
 
-  console.error('CREATE USER ERROR →', err)
+    console.error('CREATE USER ERROR →', err)
 
-  return NextResponse.json(
-    {
-      error: err?.message || err?.toString() || 'Unknown error'
-    },
-    { status: 500 }
-  )
-}
+    return NextResponse.json(
+      {
+        error:
+          err?.message ||
+          err?.toString() ||
+          'Unknown error'
+      },
+      { status: 500 }
+    )
+  }
 }

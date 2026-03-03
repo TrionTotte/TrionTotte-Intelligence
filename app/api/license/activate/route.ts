@@ -26,13 +26,13 @@ export async function POST(req: Request) {
        ✅ FETCH LICENSE
     ===================================================== */
 
-    const { data: license, error } =
-      await supabase
-        .from('licenses')
-        .select('*')
-        .eq('key', key)
-        .maybeSingle()
-        console.log('LICENSE RESULT:', license)
+    const { data: license, error } = await supabase
+  .from('licenses')
+  .select('*')
+  .eq('key', key)
+  .maybeSingle()
+
+console.log('LICENSE RESULT:', license)
 console.log('LICENSE ERROR:', error)
 
     if (error || !license) {

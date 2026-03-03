@@ -1,3 +1,4 @@
+
 export type LoadType = 'explosive' | 'endurance' | 'mixed' | 'power'
 
 export type PositionProfile = {
@@ -15,82 +16,233 @@ export type PositionProfile = {
 
 /* ================= FOOTBALL ================= */
 const FOOTBALL: Record<string, PositionProfile> = {
-  Goalkeeper: {
-    primaryMuscles: ['shoulder', 'quad', 'glute'],
-    secondaryMuscles: ['core', 'calf'],
-    riskZones: ['shoulder', 'groin'],
-    loadType: 'explosive',
-    intensity: 'moderate',
-    fatigueSensitivity: 0.5,
-    injuryRisk: 0.6,
-    dominantActions: ['dive', 'jump', 'react']
-  },
+ Goalkeeper: {
+  primaryMuscles: [
+    'shoulder',
+    'rotator_cuff',
+    'core'
+  ],
 
-  Striker: {
-    primaryMuscles: ['hamstring', 'quad'],
-    secondaryMuscles: ['calf'],
-    riskZones: ['hamstring'],
-    loadType: 'explosive',
-    intensity: 'high',
-    fatigueSensitivity: 0.85,
-    injuryRisk: 0.9,
-    dominantActions: ['sprint', 'shoot', 'accelerate']
-  },
+  secondaryMuscles: [
+    'glute',
+    'quad'
+  ],
+
+  riskZones: [
+    'shoulder',
+    'groin',
+    'lower_back'
+  ],
+
+  loadType: 'explosive',
+
+  intensity: 'high',
+
+  fatigueSensitivity: 0.6,
+  injuryRisk: 0.75,
+
+  dominantActions: [
+    'reactive',
+    'landing',
+    'anti_rotation',
+    'power_output'
+  ]
+},
+
+ Striker: {
+  primaryMuscles: [
+    'hamstring',
+    'glute',
+    'groin'
+  ],
+
+  secondaryMuscles: [
+    'calf',
+    'core'
+  ],
+
+  riskZones: [
+    'hamstring',
+    'groin',
+    'calf'
+  ],
+
+  loadType: 'explosive',
+
+  intensity: 'extreme',
+
+  fatigueSensitivity: 0.9,
+  injuryRisk: 0.9,
+
+  dominantActions: [
+    'acceleration',
+    'deceleration',
+    'power_output',
+    'change_of_direction'
+  ]
+},
 
   Winger: {
-    primaryMuscles: ['hamstring', 'calf'],
-    secondaryMuscles: ['quad'],
-    riskZones: ['hamstring'],
-    loadType: 'explosive',
-    intensity: 'extreme',
-    fatigueSensitivity: 0.95,
-    injuryRisk: 0.9,
-    dominantActions: ['sprint', 'cut', 'accelerate']
-  },
+  primaryMuscles: [
+    'hamstring',
+    'calf',
+    'glute'
+  ],
+
+  secondaryMuscles: [
+    'groin',
+    'core',
+    'hip_flexor'
+  ],
+
+  riskZones: [
+    'hamstring',
+    'groin',
+    'calf'
+  ],
+
+  loadType: 'explosive',
+
+  intensity: 'extreme',
+
+  fatigueSensitivity: 0.95,
+  injuryRisk: 0.9,
+
+  dominantActions: [
+    'acceleration',
+    'deceleration',
+    'change_of_direction',
+    'reactive'
+  ]
+},
 
   'Central Midfielder': {
-    primaryMuscles: ['quad', 'calf'],
-    secondaryMuscles: ['hamstring'],
+    primaryMuscles: [
+  'calf',
+  'core',
+  'hip_flexor'
+],
+
+secondaryMuscles: [
+  'hamstring',
+  'glute'
+],
+
+loadType: 'endurance',
+
+dominantActions: [
+  'endurance',
+  'change_of_direction',
+  'anti_rotation',
+  'deceleration'
+],
     riskZones: ['knee'],
-    loadType: 'endurance',
+    
     intensity: 'extreme',
     fatigueSensitivity: 0.9,
     injuryRisk: 0.75,
-    dominantActions: ['run', 'press', 'turn']
+    
   },
 
   'Defensive Midfielder': {
-    primaryMuscles: ['glute', 'quad'],
-    secondaryMuscles: ['core'],
-    riskZones: ['groin'],
-    loadType: 'mixed',
-    intensity: 'high',
-    fatigueSensitivity: 0.75,
-    injuryRisk: 0.8,
-    dominantActions: ['tackle', 'pivot']
-  },
+  primaryMuscles: [
+    'glute',
+    'core',
+    'groin'
+  ],
+
+  secondaryMuscles: [
+    'hamstring',
+    'quad'
+  ],
+
+  riskZones: [
+    'groin',
+    'hamstring'
+  ],
+
+  loadType: 'mixed',
+
+  intensity: 'high',
+
+  fatigueSensitivity: 0.8,
+  injuryRisk: 0.85,
+
+  dominantActions: [
+    'change_of_direction',
+    'anti_rotation',
+    'deceleration',
+    'power_output'
+  ]
+},
 
   'Center Back': {
-    primaryMuscles: ['glute', 'quad'],
-    secondaryMuscles: ['hamstring'],
-    riskZones: ['groin'],
-    loadType: 'mixed',
-    intensity: 'moderate',
-    fatigueSensitivity: 0.65,
-    injuryRisk: 0.7,
-    dominantActions: ['jump', 'block', 'contact']
-  },
+  primaryMuscles: [
+    'glute',
+    'hamstring',
+    'core'
+  ],
+
+  secondaryMuscles: [
+    'quad',
+    'calf'
+  ],
+
+  riskZones: [
+    'groin',
+    'hamstring',
+    'lower_back'
+  ],
+
+  loadType: 'mixed',
+
+  intensity: 'high',
+
+  fatigueSensitivity: 0.7,
+  injuryRisk: 0.8,
+
+  dominantActions: [
+    'jump',
+    'landing',
+    'deceleration',
+    'anti_rotation',
+    'power_output'
+  ]
+},
 
   'Full Back': {
-    primaryMuscles: ['hamstring', 'calf'],
-    secondaryMuscles: ['quad'],
-    riskZones: ['hamstring'],
-    loadType: 'mixed',
-    intensity: 'high',
-    fatigueSensitivity: 0.85,
-    injuryRisk: 0.85,
-    dominantActions: ['overlap', 'sprint']
-  }
+  primaryMuscles: [
+    'hamstring',
+    'calf',
+    'glute'
+  ],
+
+  secondaryMuscles: [
+    'groin',
+    'hip_flexor',
+    'core'
+  ],
+
+  riskZones: [
+    'hamstring',
+    'groin',
+    'calf'
+  ],
+
+  loadType: 'explosive',
+
+  intensity: 'extreme',
+
+  fatigueSensitivity: 0.9,
+  injuryRisk: 0.85,
+
+  dominantActions: [
+    'acceleration',
+    'deceleration',
+    'change_of_direction',
+    'endurance'
+  ]
+},
 }
 
 /* ================= CRICKET ================= */

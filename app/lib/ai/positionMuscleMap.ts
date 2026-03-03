@@ -1,33 +1,42 @@
 export const POSITION_MUSCLE_MAP: Record<string, string[]> = {
+
   /* =========================
-     FOOTBALL / SOCCER
+     FOOTBALL / SOCCER — ELITE
   ========================= */
 
   goalkeeper: [
     'shoulder',
     'rotator_cuff',
+    'upper_back',
     'core',
     'groin',
-    'glute',
-    'quad'
+    'glute'
   ],
 
   defender: [
-    'quad',
-    'hamstring',
     'glute',
-    'calf',
+    'hamstring',
+    'quad',
     'groin',
-    'core'
+    'core',
+    'calf'
+  ],
+
+  'center back': [
+    'glute',
+    'hamstring',
+    'groin',
+    'core',
+    'quad'
   ],
 
   fullback: [
-    'quad',
     'hamstring',
     'calf',
     'glute',
+    'hip_flexor',
     'groin',
-    'hip_flexor'
+    'quad'
   ],
 
   midfielder: [
@@ -35,30 +44,44 @@ export const POSITION_MUSCLE_MAP: Record<string, string[]> = {
     'hamstring',
     'quad',
     'glute',
+    'hip_flexor',
+    'core'
+  ],
+
+  'central midfielder': [
+    'calf',
+    'quad',
+    'hamstring',
     'core',
     'hip_flexor'
+  ],
+
+  'defensive midfielder': [
+    'glute',
+    'quad',
+    'core',
+    'groin',
+    'hamstring'
   ],
 
   winger: [
     'hamstring',
     'calf',
     'glute',
-    'groin',
-    'quad',
-    'hip_flexor'
+    'hip_flexor',
+    'groin'
   ],
 
   striker: [
-    'quad',
-    'glute',
     'hamstring',
+    'glute',
+    'quad',
     'groin',
-    'calf',
-    'core'
+    'calf'
   ],
 
   /* =========================
-     CRICKET
+     CRICKET — ELITE
   ========================= */
 
   bowler: [
@@ -66,30 +89,36 @@ export const POSITION_MUSCLE_MAP: Record<string, string[]> = {
     'rotator_cuff',
     'lat',
     'core',
-    'forearm',
-    'quad',
-    'hamstring'
+    'hamstring',
+    'glute'
+  ],
+
+  'fast bowler': [
+    'hamstring',
+    'glute',
+    'core',
+    'shoulder',
+    'calf'
   ],
 
   batsman: [
     'forearm',
     'core',
     'shoulder',
-    'quad',
-    'glute'
+    'glute',
+    'quad'
   ],
 
-  keeper: [
+  'wicket keeper': [
     'quad',
     'calf',
     'glute',
     'core',
-    'groin',
-    'shoulder'
+    'groin'
   ],
 
   /* =========================
-     GENERIC / REHAB FALLBACK
+     GENERIC REHAB
   ========================= */
 
   rehab: [
@@ -97,8 +126,6 @@ export const POSITION_MUSCLE_MAP: Record<string, string[]> = {
     'hamstring',
     'glute',
     'calf',
-    'knee',
-    'ankle',
     'core'
   ]
 }

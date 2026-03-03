@@ -1,10 +1,40 @@
-
-
 import './globals.css'
 import SecurityShell from './SecurityShell'
-import ActivationGate from '../app/components/security/ActivationGate'
+import ActivationGate from './components/security/ActivationGate'
+import ThemeToggle from './components/ui/ThemeToggle'
 
+/* ================= ELITE METADATA ================= */
 
+export const metadata = {
+  title: {
+    default: 'TrionTotte Intelligence',
+    template: '%s • TrionTotte Intelligence',
+  },
+
+  description:
+    'Elite Training, Performance Intelligence & Rehabilitation Command System',
+
+  applicationName: 'TrionTotte Intelligence',
+
+  manifest: '/manifest.json',
+
+  
+
+  icons: {
+    icon: '/icons/icon-32.png',
+    apple: '/icons/icon-180.png',
+  },
+
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black',
+    title: 'TrionTotte Intelligence',
+  },
+}
+export const viewport = {
+  themeColor: '#000000',
+}
+/* ================= ROOT ================= */
 
 export default function RootLayout({
   children,
@@ -13,56 +43,27 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#000000" />
+      <body className="tt-root">
 
-{/* iOS support */}
-<link rel="apple-touch-icon" href="/icons/icon-180.png" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black" />
-<meta name="apple-mobile-web-app-title" content="TrionTotte" />
+  {/* PERFORMANCE BACKGROUND */}
+  <div className="performance-bg" />
 
-{/* Favicon */}
-<link rel="icon" href="/icons/icon-32.png" />
+  {/* BRAND LOGO LAYER */}
+  <div className="brand-bg" />
+  
 
-        <style>{`
-          :root {
-            --tt-bg: #f5f6f8;
-            --tt-card: #ffffff;
-            --tt-border: #e6e8ec;
-            --tt-text: #0f172a;
-            --tt-muted: #64748b;
-            --tt-radius: 18px;
-          }
+  {/* APPLICATION */}
+  <div className="app-layer">
+    <div className="tt-app-shell"/>
+    <ActivationGate>
+      <SecurityShell>
+        {children}
+        <ThemeToggle />
+      </SecurityShell>
+    </ActivationGate>
+  </div>
 
-          html, body {
-            margin: 0;
-            padding: 0;
-            background: var(--tt-bg);
-            font-family: -apple-system, BlinkMacSystemFont,
-              "SF Pro Display",
-              "SF Pro Text",
-              "Inter",
-              system-ui,
-              Roboto,
-              Helvetica,
-              Arial,
-              sans-serif;
-            color: var(--tt-text);
-          }
-        `}</style>
-      </head>
-
-      <body>
-  <ActivationGate>
-    <SecurityShell>
-      {children}
-    </SecurityShell>
-  </ActivationGate>
 </body>
     </html>
   )
 }
-
-

@@ -147,15 +147,12 @@ async function finishSession() {
   if (!setup || !athlete) return
 
   const sessionData = {
-    /* PRESSURE */
     pressure: setup.pressurePercent ?? null,
     pressureMmhg: setup.pressureActual ?? null,
     limb: setup.limb ?? null,
 
-    /* EXERCISES */
     exercises: setup.exercises ?? [],
 
-    /* PERFORMANCE METRICS — AI LEARNING CORE */
     pain: metrics.pain,
     rpe: metrics.rpe,
     fatigue: metrics.fatigue,
@@ -163,49 +160,61 @@ async function finishSession() {
     pump: metrics.pump,
     soreness: metrics.soreness,
 
-   /* STOP INTELLIGENCE */
-stopped: setup.stopped === true || !!stopReason,
-stopReason: stopReason || setup.stopReason || null,
-stopExercise: setup.stopExercise ?? current?.name ?? null,
-stopSet: setup.stopSet ?? current?.setsCompleted ?? 0,
+    stopped: setup.stopped === true || !!stopReason,
+    stopReason: stopReason || setup.stopReason || null,
+    stopExercise: setup.stopExercise ?? current?.name ?? null,
+    stopSet: setup.stopSet ?? current?.setsCompleted ?? 0,
 
-
-    /* CLINICAL NOTES — AI GOLD DATA */
     notes: notes ? String(notes) : '',
 
-    /* META */
     sessionType: 'athlete',
     date: Date.now()
   }
-console.log('SAVING SESSION:', sessionData)
 
-await athleteStore.addSession(id, sessionData)
+  console.log('SAVING SESSION:', sessionData)
 
-try {
-  const orgId = getOrgId()
+  /* ===== LOCAL SAVE ===== */
+  await athleteStore.addSession(id, sessionData)
 
-  if (orgId) {
-    await supabase
-      .from('sessions')
-      .insert({
-        org_id: orgId,
-        athlete_id: id,
-        data: {
-          ...sessionData,
-          createdAt: Date.now()
-        }
-      })
-      .select()
+  /* ===== CLOUD SAVE ===== */
+  try {
+    const orgId = await getOrgId()
+
+    if (orgId) {
+      const {
+        data: { user }
+      } = await supabase.auth.getUser()
+
+      if (!user) throw new Error('No authenticated user')
+
+      const { error } = await supabase
+        .from('sessions')
+        .insert({
+          id: crypto.randomUUID(), // 🔥 ADD THIS BACK
+          org_id: orgId,
+          athlete_id: id,
+          created_by: user.id,
+          data: {
+            ...sessionData,
+            createdAt: Date.now()
+          }
+        })
+
+      if (error) {
+        console.error('SESSION INSERT FAILED:', error)
+      }
+    }
+  } catch (err) {
+    console.error('SESSION CLOUD ERROR:', err)
   }
-} catch (e) {
-  console.log('Cloud session insert failed', e)
+
+  /* ===== CLEAR ACTIVE SESSION ===== */
+  if (typeof window !== 'undefined') {
+    window.sessionStorage.removeItem('activeSession')
+  }
+
+  router.push(`/athletes/${id}`)
 }
-
-sessionStorage.removeItem('activeSession')
-
-router.push(`/athletes/${id}`)
-}
-
   if (!setup)
     return <div className="p-6 text-center">Preparing session…</div>
 

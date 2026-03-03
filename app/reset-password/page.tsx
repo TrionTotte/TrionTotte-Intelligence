@@ -50,7 +50,7 @@ export default function ResetPasswordPage() {
         .eq('id',user.id)
     }
 
-    router.replace('/switch')
+    router.replace('/')
   }
 
   return(

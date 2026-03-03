@@ -1,17 +1,28 @@
 import { supabase } from './supabaseClient'
 
 export async function getTeamSessions(teamId: string) {
+
+  /* 1️⃣ Load athlete ids in that team */
+  const { data: athletes, error: athleteError } = await supabase
+    .from('athletes')
+    .select('id')
+    .eq('team_id', teamId)
+
+  if (athleteError) throw athleteError
+  if (!athletes || athletes.length === 0) return []
+
+  const athleteIds = athletes.map(a => a.id)
+
+  /* 2️⃣ Load sessions for those athletes */
   const { data, error } = await supabase
     .from('sessions')
     .select(`
       *,
-      athletes!inner (
-        id,
-        full_name,
-        team_id
+      athletes (
+        full_name
       )
     `)
-    .eq('athletes.team_id', teamId)
+    .in('athlete_id', athleteIds)
     .order('created_at', { ascending: false })
 
   if (error) throw error

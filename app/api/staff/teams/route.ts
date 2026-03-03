@@ -23,19 +23,34 @@ export async function POST(req: Request) {
       )
     }
 
-    /* ===== LOAD ASSIGNED TEAMS ===== */
+    /* ================= LOAD ASSIGNED TEAMS ================= */
 
     const { data, error } =
       await supabaseAdmin
-        .from('teams')
-        .select('*')
+        .from('staff_teams')
+        .select(`
+          teams (
+            id,
+            name,
+            sport,
+            category,
+            logo,
+            created_at,
+            org_id
+          )
+        `)
         .eq('staff_id', userId)
-        .eq('org_id', orgId)
-        .order('created_at', { ascending: false })
 
     if (error) throw error
 
-    return NextResponse.json(data ?? [])
+    /* ================= RETURN CLEAN TEAM LIST ================= */
+
+    const teams =
+      (data || [])
+        .map((row: any) => row.teams)
+        .filter(Boolean)
+
+    return NextResponse.json(teams)
 
   } catch (err) {
 

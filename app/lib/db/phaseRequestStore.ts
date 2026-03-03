@@ -1,7 +1,20 @@
 import { supabase } from '../cloud/supabaseClient'
-import { getOrgId } from '../cloud/getOrgId'
+
+/* =====================================================
+   ORG RESOLUTION
+===================================================== */
+
+function resolveOrgId(): string | null {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem('tt_org_id')
+}
+
+/* =====================================================
+   PHASE REQUEST STORE
+===================================================== */
 
 export const phaseRequestStore = {
+
   /* ================= CREATE REQUEST ================= */
   async createRequest({
     athleteId,
@@ -16,69 +29,104 @@ export const phaseRequestStore = {
     toPhase: string
     requestedBy: string
   }) {
-    const orgId = getOrgId()
-    if (!orgId) return
 
-    const { error } = await supabase.from('phase_requests').insert({
-      org_id: orgId,
-      athlete_id: athleteId,
-      athlete_name: athleteName,
-      from_phase: fromPhase,
-      to_phase: toPhase,
-      requested_by: requestedBy,
-      status: 'pending',
-      created_at: Date.now()
-    })
+    const orgId = resolveOrgId()
+    if (!orgId) {
+      console.warn('No orgId — phase request aborted')
+      return
+    }
+
+    const { error } = await supabase
+      .from('phase_requests')
+      .insert({
+        org_id: orgId,
+        athlete_id: athleteId,
+        athlete_name: athleteName,
+        from_phase: fromPhase,
+        to_phase: toPhase,
+        requested_by: requestedBy,
+        status: 'pending',
+        created_at: Date.now()
+      })
 
     if (error) {
       console.error('Phase request create failed:', error)
+      throw error
     }
   },
 
   /* ================= GET PENDING ================= */
   async listPending() {
-    const orgId = getOrgId()
+
+    const orgId = resolveOrgId()
     if (!orgId) return []
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('phase_requests')
       .select('*')
       .eq('org_id', orgId)
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
 
-    return data || []
+    if (error) {
+      console.error('Phase request load failed:', error)
+      return []
+    }
+
+    return data ?? []
   },
 
   /* ================= APPROVE ================= */
   async approve(request: any) {
-    const orgId = getOrgId()
+
+    const orgId = resolveOrgId()
     if (!orgId) return
 
-    // 1️⃣ Move athlete phase
-    const { athleteStore } = await import('./athleteStore')
+    try {
 
-    await athleteStore.update(request.athlete_id, {
-      seasonPhase: request.to_phase
-    })
+      /* ✅ Update athlete phase locally + cloud */
+      const { athleteStore } =
+        await import('./athleteStore')
 
-    // 2️⃣ Mark request approved
-    await supabase
-      .from('phase_requests')
-      .update({ status: 'approved' })
-      .eq('id', request.id)
-      .eq('org_id', orgId)
+      await athleteStore.update(
+        request.athlete_id,
+        { seasonPhase: request.to_phase }
+      )
+
+      /* ✅ Mark request approved */
+      const { error } = await supabase
+        .from('phase_requests')
+        .update({
+          status: 'approved',
+          processed_at: Date.now()
+        })
+        .eq('id', request.id)
+        .eq('org_id', orgId)
+
+      if (error) throw error
+
+    } catch (err) {
+      console.error('Approve phase request failed:', err)
+    }
   },
 
   /* ================= REJECT ================= */
   async reject(requestId: string) {
-    const orgId = getOrgId()
+
+    const orgId = resolveOrgId()
     if (!orgId) return
 
-    await supabase
+    const { error } = await supabase
       .from('phase_requests')
-      .update({ status: 'rejected' })
+      .update({
+        status: 'rejected',
+        processed_at: Date.now()
+      })
       .eq('id', requestId)
       .eq('org_id', orgId)
+
+    if (error) {
+      console.error('Reject phase request failed:', error)
+    }
   }
 }

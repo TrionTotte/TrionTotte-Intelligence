@@ -270,13 +270,23 @@ function toggleExclude(id: string) {
 
   const current = exercises[exerciseIndex] || {}
 
-  async function finishSession() {
-  
-
-    if (!setup || !plan) return
+async function finishSession() {
+  if (!setup || !plan) return
   setSaving(true)
 
-  const orgId = getOrgId()
+  // ✅ 1. Get authenticated user FIRST
+  const { data: authData, error: authError } =
+    await supabase.auth.getUser()
+
+ 
+
+  const userId = authData.user.id
+
+  // ✅ 2. Get orgId (async!)
+  const orgId = await getOrgId()
+
+  
+
   const { athletes, metrics: preMetrics } = setup
   const finalExercises = exercises
 
@@ -315,30 +325,24 @@ function toggleExclude(id: string) {
       date: Date.now()
     }
 
-    // 1️⃣ Save locally
-    // 1️⃣ Save locally
-await athleteStore.addSession(athlete.id, sessionData)
+    // ✅ Local save
+    await athleteStore.addSession(athlete.id, sessionData)
 
-// 2️⃣ Insert into Supabase sessions table
-try {
-  const orgId = getOrgId()
-
-  if (orgId) {
-    await supabase
+    // ✅ Cloud insert (NOW matches RLS)
+    const { error } = await supabase
       .from('sessions')
       .insert({
+        id: crypto.randomUUID(),
         org_id: orgId,
         athlete_id: athlete.id,
+        created_by: userId, // 🔥 REQUIRED for RLS
         data: {
           ...sessionData,
           createdAt: Date.now()
         }
       })
-      .select()
-  }
-} catch (e) {
-  console.log('Group cloud session insert failed', athlete.id, e)
-}
+
+   
   }
 
   sessionStorage.removeItem('groupSessionSetup')

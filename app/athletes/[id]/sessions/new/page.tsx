@@ -9,7 +9,32 @@
   import { calculateActualPressure } from '../../../../lib/ai/pressureEngine'
   import { validateSessionPlan } from '../../../../lib/ai/sessionValidationEngine'
 
+/* ================= EXERCISE STRUCTURE BUILDER ================= */
 
+function buildSessionExercises(
+  selected: string[],
+  aiExercises: any[]
+) {
+  return selected.map(name => {
+
+    const aiMatch =
+      aiExercises?.find((e: any) =>
+        (typeof e === 'string'
+          ? e
+          : e.name) === name
+      )
+
+    return {
+      id: crypto.randomUUID(),
+      name,
+      sets: aiMatch?.sets ?? 4,
+      reps: aiMatch?.reps ?? 15,
+      rest: aiMatch?.rest ?? 30,
+      load: null,
+      setsCompleted: 0
+    }
+  })
+}
   export default function NewAthleteSessionPage() {
     const router = useRouter()
     const params = useParams()
@@ -144,16 +169,22 @@ if (!validation.approved) {
         targetMuscles: session.targetMuscles
       })
 
-      sessionStorage.setItem(
-        'activeSession',
-        JSON.stringify({
-          athleteId: athlete.id,
-          pressurePercent,
-          pressureActual: pressureInfo.mmhg,
-          limb: pressureInfo.limb,
-          exercises: selectedExercises
-        })
-      )
+      const structuredExercises =
+  buildSessionExercises(
+    selectedExercises,
+    session.exercises
+  )
+
+sessionStorage.setItem(
+  'activeSession',
+  JSON.stringify({
+    athleteId: athlete.id,
+    pressurePercent,
+    pressureActual: pressureInfo.mmhg,
+    limb: pressureInfo.limb,
+    exercises: structuredExercises
+  })
+)
 
       router.push(`/athletes/${athlete.id}/sessions/live`)
     }

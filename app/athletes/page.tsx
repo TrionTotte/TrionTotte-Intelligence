@@ -189,7 +189,8 @@ function hasPendingForAthlete(athleteId: string) {
   })
 
   // 🔵 IMMEDIATE UI UPDATE (no waiting for reload)
- await reload()
+ 
+await reload()
 
 
   alert('Request sent to admin')

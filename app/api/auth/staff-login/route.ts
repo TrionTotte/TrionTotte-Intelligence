@@ -24,21 +24,23 @@ export async function POST(req: Request) {
 
   try {
 
-    const { userId, pin } = await req.json()
+   const { userId, pin } = await req.json()
 
-    if (!userId || !pin) {
-      return NextResponse.json(
-        { error: 'Missing credentials' },
-        { status: 400 }
-      )
-    }
+const cleanPin = String(pin ?? '').trim()
+
+if (!userId || !/^\d{4,6}$/.test(cleanPin)) {
+  return NextResponse.json(
+    { error: 'Invalid PIN format' },
+    { status: 400 }
+  )
+}
 
     /* ===== Fetch Staff ===== */
 
     const { data: user, error } =
       await supabaseAdmin
         .from('users')
-        .select('id, pin_hash, org_id')
+        .select('id, pin_hash, org_id, email')
         .eq('id', userId)
         .single()
 
@@ -51,7 +53,10 @@ export async function POST(req: Request) {
 
     /* ===== Compare PIN ===== */
 
-    const enteredHash = hashPin(pin)
+    const enteredHash = hashPin(cleanPin)
+    console.log('ENTERED PIN:', cleanPin)
+console.log('ENTERED HASH:', enteredHash)
+console.log('DB HASH:', user.pin_hash)
 
     if (!user.pin_hash || enteredHash !== user.pin_hash) {
       return NextResponse.json(

@@ -23,7 +23,7 @@ export const teamStore = {
   /* ================= LIST ================= */
   async list(): Promise<Team[]> {
     const db = await getDb()
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
     const all = await db.getAll(STORE)
 
     return all.filter((t: Team) => {
@@ -38,7 +38,7 @@ export const teamStore = {
 
     const db = await getDb()
     const team = await db.get(STORE, id)
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
 
     if (!team) return null
     if (!team.orgId) return team
@@ -50,7 +50,7 @@ export const teamStore = {
   /* ================= CREATE ================= */
   async create(input: Omit<Team, 'id' | 'createdAt' | 'orgId'>): Promise<Team> {
     const db = await getDb()
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
 
     if (!orgId) {
       throw new Error('No orgId found. Activation may be incomplete.')
@@ -111,7 +111,7 @@ export const teamStore = {
 
     const db = await getDb()
     const existing = await db.get(STORE, id)
-    const orgId = getOrgId()
+    const orgId = await getOrgId()
 
     if (!existing) return
     if (existing.orgId && existing.orgId !== orgId) return
